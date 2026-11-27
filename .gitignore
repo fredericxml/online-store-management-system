@@ -1,31 +1,41 @@
+# Operating system files
 .DS_Store
+Thumbs.db
+desktop.ini
 
-application/cache/*
-!application/cache/index.html
-
-application/logs/*
-!application/logs/index.html
-
-!application/*/.htaccess
-
-composer.lock
-
-user_guide_src/build/*
-user_guide_src/cilexer/build/*
-user_guide_src/cilexer/dist/*
-user_guide_src/cilexer/pycilexer.egg-info/*
-/vendor/
-
-# IDE Files
-#-------------------------
+# IDE and editor files
 /nbproject/
-.idea/*
-
-## Sublime Text cache files
+/.idea/
+/.vscode/
 *.tmlanguage.cache
 *.tmPreferences.cache
 *.stTheme.cache
 *.sublime-workspace
 *.sublime-project
+*.swp
+*.swo
+
+# Application runtime files
+/application/cache/*
+!/application/cache/index.html
+!/application/cache/.htaccess
+/application/logs/*
+!/application/logs/index.html
+!/application/logs/.htaccess
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Composer dependencies
+/vendor/
+/composer.lock
+
+# Framework documentation and test artifacts
+/user_guide_src/build/*
+/user_guide_src/cilexer/build/*
+/user_guide_src/cilexer/dist/*
+/user_guide_src/cilexer/pycilexer.egg-info/*
 /tests/tests/
 /tests/results/

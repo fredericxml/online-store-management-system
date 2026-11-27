@@ -89,9 +89,11 @@ class Manage_model extends CI_Model {
     	'name' => $name,
 			'category' => strtolower($category),
 			'price' => $price,
-	    'description' => $description
+	    'description' => $description,
+			'likes' => 0
     );
     $this->db->insert('product', $data);
+    $created = $this->db->affected_rows() > 0;
     $productId = $this->db->insert_id();
 
     foreach ($mediaProperty as $item) {
@@ -103,7 +105,7 @@ class Manage_model extends CI_Model {
     	$this->db->insert('product_library', $data);
     }
 
-	  if ($this->db->affected_rows() > 0) {
+	  if ($created) {
 	  	$this->incrementAction('add');
 			$this->session->set_flashdata('status', 'Successfully created!');
 		} else {
@@ -208,6 +210,10 @@ class Manage_model extends CI_Model {
 	 * @param int $id => id of selected product.
 	 * @return array => media of selected product.
 	 */
+	public function getLibraryFile($productId, $id) {
+		return $this->db->get_where('product_library', ['product_id' => $productId, 'id' => $id])->row_array();
+	}
+
 	public function getProductLibrary($id) {
 		$this->db->where('product_id', $id);
 		return $this->db->get('product_library')->result_array();
@@ -223,6 +229,10 @@ class Manage_model extends CI_Model {
 	 * @param array $mediaProperty => informations of uploaded products' media.
 	 */
 	public function uploadNewLibrary($productId, $mediaProperty) {
+		if (!$mediaProperty) {
+			$this->session->set_flashdata('status', 'Nothing was uploaded!');
+			redirect('manage/editProductLibrary/' . $productId);
+		}
 		foreach ($mediaProperty as $item) {
 			$data = array(
 				'product_id' => $productId,
@@ -323,7 +333,7 @@ class Manage_model extends CI_Model {
 	 * @return bool FALSE => if username is already claimed.
 	 */
 	public function editProfile() {
-		$id = $this->input->post('id');
+		$id = $this->session->userdata('id');
 		$name = $this->input->post('name', TRUE);
     $username = $this->input->post('username', TRUE);
     $description = $this->input->post('description', TRUE);
@@ -361,7 +371,7 @@ class Manage_model extends CI_Model {
 	 * @param string $newPicture => new picture's file name.
 	 */
 	public function editProfilePicture($newPicture) {
-		$id = $this->input->post('id');
+		$id = $this->session->userdata('id');
 		
 		$this->db->where('id', $id);
 		$this->db->update('admin', ['picture' => $newPicture]);
@@ -383,17 +393,18 @@ class Manage_model extends CI_Model {
 	 * @link Manage (model) # 0.1
 	 */
 	public function changePassword() {
-		$oldPassword = $this->input->post('oldPassword', TRUE);
-    $newPassword = $this->input->post('newPassword', TRUE);
+		$oldPassword = $this->input->post('oldPassword');
+    $newPassword = $this->input->post('newPassword');
     $adminData = $this->getAdminData();
 
     // Check password
 		if (password_verify($oldPassword, $adminData['password'])) {
-			$data = ['password' => password_hash($newPassword, PASSWORD_BCRYPT)];
+			$data = ['password' => password_hash($newPassword, PASSWORD_BCRYPT), 'login_key' => ''];
 
 			$this->db->where('id', $adminData['id']);
 			$this->db->update('admin', $data);
 			
+			delete_cookie('admin');
 			$this->session->set_flashdata('status', 'Successfully changed!');
 		} else {
 			$this->session->set_flashdata('status', 'Incorrect password!');
@@ -451,9 +462,9 @@ class Manage_model extends CI_Model {
 	 */
 	public function register() {
 		$username = $this->input->post('username', TRUE);
-		$password = $this->input->post('password', TRUE);
+		$password = $this->input->post('password');
 		$name = $this->input->post('name', TRUE);
-		$picture = $this->input->post('picture');
+		$picture = $this->input->post('picture') === 'female.png' ? 'female.png' : 'male.png';
 
 		$query = $this->checkUsername($username);
 		
@@ -463,7 +474,12 @@ class Manage_model extends CI_Model {
 				'username' => $username,
 				'password' => password_hash($password, PASSWORD_BCRYPT),
 				'name' => $name,
-				'picture' => $picture
+				'picture' => $picture,
+				'description' => '',
+				'addition' => 0,
+				'edit' => 0,
+				'deletion' => 0,
+				'login_key' => ''
 			);
 
 			$this->db->insert('admin', $data);
@@ -484,7 +500,7 @@ class Manage_model extends CI_Model {
 	 * @return string $adminData['picture'] => account's profile picture being deleted if password matched.
 	 */
 	public function deleteAccount() {
-		$password = $this->input->post('password', TRUE);
+		$password = $this->input->post('password');
 		$adminData = $this->getAdminData();
 		if (password_verify($password, $adminData['password'])) {
 			$this->db->where('id', $adminData['id']);

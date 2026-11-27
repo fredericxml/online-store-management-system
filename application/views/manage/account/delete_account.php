@@ -1,4 +1,5 @@
 <form action="" method="POST">
+  <?= csrf_field(); ?>
   <input type="hidden" name="id" value="id">
   <p>Once you delete your account, there is no going back. Please be certain.</p>
   <p class="mt-4">To verify, type your <label class="font-italic" for="password">password</label> below:</p> 

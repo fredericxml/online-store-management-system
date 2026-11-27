@@ -36,7 +36,7 @@ class Home_model extends CI_Model {
 		if ($status == TRUE) {
 			$this->db->set('likes', 'likes + 1', FALSE);
 		} else {
-			$this->db->set('likes', 'likes - 1', FALSE);
+			$this->db->set('likes', 'GREATEST(likes - 1, 0)', FALSE);
 		}
 		
 		$this->db->update('product');
@@ -52,7 +52,7 @@ class Home_model extends CI_Model {
 	 * @return array => associated products.
 	 */
 	public function getSearchedProducts($keyword, $orderBy) {
-		$this->db->order_by($orderBy, 'DESC');
+		$this->db->order_by($orderBy === 'likes' ? 'likes' : 'id', 'DESC');
 		$this->db->like('name', $keyword);
 		$this->db->or_like('category', $keyword);
 		return $this->db->get('product')->result_array();

@@ -1,4 +1,5 @@
 <form action="" method="POST" enctype="multipart/form-data">
+  <?= csrf_field(); ?>
 	<div class="form-group row">
 		<div class="col">
 			<label for="library" class="font-italic">Media Library</label>

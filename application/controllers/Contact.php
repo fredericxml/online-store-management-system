@@ -1,6 +1,6 @@
 <?php 
 
-class Contact extends CI_Controller {
+class Contact extends MY_Controller {
 	public function __construct() {
 		parent::__construct();
 		$this->load->model('Manage_model');

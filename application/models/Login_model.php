@@ -1,72 +1,68 @@
-<?php 
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Login_model extends CI_Model {
-	/**
-	 * # 1
-	 * Verify username and password.
-	 * Create cookie for remember me.
-	 * 
-	 * @link Login (controller) # 1
-	 */
-	public function login() {
-		$username = $this->input->post('username', TRUE);
-	  $password = $this->input->post('password', TRUE);
-	  $rememberMe = $this->input->post('rememberMe', TRUE);
+    const REMEMBER_SECONDS = 2592000;
 
-	  $this->db->where('username', $username);
-	  $query = $this->db->get('admin')->row_array();
+    public function login() {
+        $username = $this->input->post('username', TRUE);
+        $password = $this->input->post('password');
+        $admin = $this->db->get_where('admin', ['username' => $username])->row_array();
 
-	  // Check username
-	  if (! $query) {
-	  	$this->session->set_flashdata('status', 'Incorrect username!');
-	  	redirect('login');
-	  }
+        if (!$admin || !is_string($password) || !password_verify($password, $admin['password'])) {
+            $this->session->set_flashdata('status', 'Incorrect username or password!');
+            redirect('login');
+        }
 
-	  // Check password
-		if (password_verify($password, $query['password'])) {
-			$id = $query['id'];
-			$key = hash('sha1', uniqid());
+        $key = '';
+        if ($this->input->post('rememberMe') !== NULL) {
+            $token = bin2hex(random_bytes(32));
+            $expires = time() + self::REMEMBER_SECONDS;
+            $key = $expires . ':' . hash('sha256', $token);
+            set_cookie('admin', $admin['id'] . ':' . $token, self::REMEMBER_SECONDS);
+        } else {
+            delete_cookie('admin');
+        }
+        $this->db->where('id', $admin['id'])->update('admin', ['login_key' => $key]);
+        $this->startSession($admin['id']);
+        redirect('manage');
+    }
 
-			$this->db->where('id', $id);
-			$this->db->update('admin', ['login_key' => $key]);
+    private function startSession($id) {
+        $this->session->sess_regenerate(TRUE);
+        $this->session->set_userdata(['id' => $id, 'admin' => TRUE]);
+    }
 
-			if (! is_null($rememberMe)) {
-				set_cookie('admin', $key, time() + pow(10, 10));
-			}
+    public function restoreSession() {
+        if ($this->session->userdata('admin') === TRUE) {
+            $admin = $this->db->get_where('admin', ['id' => $this->session->userdata('id')])->row_array();
+            if ($admin) {
+                return;
+            }
+            $this->session->unset_userdata(['id', 'admin']);
+        }
 
-			$data = array(
-				'id' => $id,
-				'admin' => TRUE
-			);
-			$this->session->set_userdata($data);
-			redirect('manage');
-		} else {
-			$this->session->set_flashdata('status', 'Incorrect password!');
-			redirect('login');
-		}
-	}
+        $cookie = get_cookie('admin');
+        if ($cookie === NULL) {
+            return;
+        }
+        if (is_string($cookie) && preg_match('/^([1-9][0-9]*):([a-f0-9]{64})$/D', $cookie, $parts)) {
+            $admin = $this->db->get_where('admin', ['id' => $parts[1]])->row_array();
+            if ($admin && preg_match('/^([0-9]+):([a-f0-9]{64})$/D', $admin['login_key'], $key)
+                && (int) $key[1] > time() && hash_equals($key[2], hash('sha256', $parts[2]))) {
+                $this->startSession($admin['id']);
+                return;
+            }
+        }
+        delete_cookie('admin');
+    }
 
-	/**
-	 * # 2
-	 * Verify cookie with login key from database.
-	 * Delete session and cookie if key doesn't match.
-	 * 
-	 * @link header (view)
-	 */
-	public function checkLoginCookie() {
-		$key = $_COOKIE['admin'];
-		$this->db->where('login_key', $key);
-		$query = $this->db->get('admin')->row_array();
-
-		if (! is_null($query)) {
-			$data = array(
-				'id' => $query['id'],
-				'admin' => TRUE
-			);
-			$this->session->set_userdata($data);
-		} else {
-			$this->session->sess_destroy();
-			delete_cookie('admin');
-		}
-	}
+    public function logout() {
+        $id = $this->session->userdata('id');
+        if ($id !== NULL) {
+            $this->db->where('id', $id)->update('admin', ['login_key' => '']);
+        }
+        delete_cookie('admin');
+        $this->session->sess_destroy();
+    }
 }

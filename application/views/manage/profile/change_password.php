@@ -1,4 +1,5 @@
 <form action="" method="POST">
+  <?= csrf_field(); ?>
   <input type="hidden" name="id" value="id">
   <div class="form-group row mt-4">
     <div class="col-4">

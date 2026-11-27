@@ -1,8 +1,8 @@
 <div class="card col-sm-10">
-  <img class="mt-3 rounded-circle pp" src="<?= base_url(); ?>public/img/profile_picture/<?= $visitedAdmin['picture']; ?>" class="card-img-top" alt="<?= $visitedAdmin['name']; ?>">
+  <img class="mt-3 rounded-circle pp" src="<?= base_url(); ?>public/img/profile_picture/<?= html_escape($visitedAdmin['picture']); ?>" class="card-img-top" alt="<?= html_escape($visitedAdmin['name']); ?>">
   <div class="card-body">
-    <h5 class="card-title mt-3"><?= $visitedAdmin['name']; ?></h5>
-    <div class="multi-line"><?= $visitedAdmin['description']; ?></div>
+    <h5 class="card-title mt-3"><?= html_escape($visitedAdmin['name']); ?></h5>
+    <div class="multi-line"><?= html_escape($visitedAdmin['description']); ?></div>
 
     <table class="table text-center mt-3">
       <thead>
@@ -11,15 +11,15 @@
       <tbody>
         <tr>
           <td class="w-50">Add</td>
-          <td><?= $visitedAdmin['addition']; ?></td>
+          <td><?= html_escape($visitedAdmin['addition']); ?></td>
         </tr>
         <tr>
           <td class="w-50">Edit</td>
-          <td><?= $visitedAdmin['edit']; ?></td>
+          <td><?= html_escape($visitedAdmin['edit']); ?></td>
         </tr>
         <tr>
           <td class="w-50">Delete</td>
-          <td><?= $visitedAdmin['deletion']; ?></td>
+          <td><?= html_escape($visitedAdmin['deletion']); ?></td>
         </tr>
       </tbody>
     </table>

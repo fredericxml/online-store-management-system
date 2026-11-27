@@ -19,21 +19,21 @@
 			<div class="card">
         <?php if (isset($productsFirstFile[$product['id']])) : ?>
           <?php if ($productsFirstFile[$product['id']]['type'] == 'image') : ?>
-  		      <img src="<?= base_url(); ?>public/product/<?= $productsFirstFile[$product['id']]['file_name']; ?>" class="card-img-top" alt="<?= $product['name']; ?>">
+  		      <img src="<?= base_url(); ?>public/product/<?= html_escape($productsFirstFile[$product['id']]['file_name']); ?>" class="card-img-top" alt="<?= html_escape($product['name']); ?>">
           <?php elseif ($productsFirstFile[$product['id']]['type'] == 'video') : ?>
-            <video src="<?= base_url(); ?>public/product/<?= $productsFirstFile[$product['id']]['file_name']; ?>" class="embed-responsive embed-responsive-4by3" controls loop></video>
+            <video src="<?= base_url(); ?>public/product/<?= html_escape($productsFirstFile[$product['id']]['file_name']); ?>" class="embed-responsive embed-responsive-4by3" controls loop></video>
           <?php endif; ?>
         <?php else : ?>
           <img src="<?= base_url(); ?>public/img/no_image_available.jpg" class="card-img-top w-75 ml-12" alt="No image available">
         <?php endif; ?>
 
 			  <div class="card-body">
-			    <h5 class="card-title"><?= $product['name']; ?></h5>
-          <div class="multi-line p-limit-3 mb-2" style="height: 4.5rem;"><?= $product['description']; ?></div>
+			    <h5 class="card-title"><?= html_escape($product['name']); ?></h5>
+          <div class="multi-line p-limit-3 mb-2" style="height: 4.5rem;"><?= html_escape($product['description']); ?></div>
           <div class="row mt-3">
-            <span class="badge badge-pill px-2 ml-3" style="margin-top: 0.7rem; background-color: #24f080;"><?= $product['category']; ?></span>
+            <span class="badge badge-pill px-2 ml-3" style="margin-top: 0.7rem; background-color: #24f080;"><?= html_escape($product['category']); ?></span>
             <!-- Button trigger modal -->
-            <button type="button" class="btn btn-sm btn-dark ml-auto mr-3 see-detail" data-toggle="modal" data-target="#product-detail" data-id="<?= $product['id']; ?>">
+            <button type="button" class="btn btn-sm btn-dark ml-auto mr-3 see-detail" data-toggle="modal" data-target="#product-detail" data-id="<?= html_escape($product['id']); ?>">
             See Detail
             </button>
           </div>

@@ -1,14 +1,10 @@
-<?php 
-  if (isset($_COOKIE['admin'])) {
-    $this->Login_model->checkLoginCookie();
-  }
-?>
-
 <!doctype html>
 <html lang="en">
   <head>
     <!-- Required meta tags -->
     <meta charset="utf-8">
+    <meta name="csrf-name" content="<?= html_escape($this->security->get_csrf_token_name()); ?>">
+    <meta name="csrf-token" content="<?= html_escape($this->security->get_csrf_hash()); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
     <!-- Bootstrap CSS -->
@@ -16,14 +12,14 @@
     <!-- My CSS -->
     <link rel="stylesheet" type="text/css" href="<?= base_url(); ?>public/css/style.css">
 
-    <title><?= $title; ?></title>
+    <title><?= html_escape($title); ?></title>
   </head>
   <body>
     <p id="base-url" hidden><?= base_url(); ?></p>
 
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
       <div class="container">
-        <a class="navbar-brand pt-0" href="#"><?= $this->config->item('brand'); ?></a>
+        <a class="navbar-brand pt-0" href="#"><?= html_escape($this->config->item('brand')); ?></a>
         <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
           <span class="navbar-toggler-icon"></span>
         </button>
@@ -48,14 +44,16 @@
           <?php else : ?>
             <div class="btn-group ml-md-auto d-none d-lg-block w-4">
               <a role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                <img class="rounded-circle nav-pp" src="<?= base_url(); ?>public/img/profile_picture/<?= $admin['picture']; ?>" alt="<?= $admin['name']; ?>">
+                <img class="rounded-circle nav-pp" src="<?= base_url(); ?>public/img/profile_picture/<?= html_escape($admin['picture']); ?>" alt="<?= html_escape($admin['name']); ?>">
               </a>
               <div class="dropdown-menu dropdown-menu-right">
-                <h6 class="text-center mt-1">Bye, <?= explode(' ', $admin['name'])[0]; ?></h6>
-                <a class="btn btn-sm btn-outline-secondary mt-1 mb-2 ml-30" href="<?= base_url(); ?>login/logout">Log out</a>
+                <h6 class="text-center mt-1">Bye, <?= html_escape(explode(' ', $admin['name'])[0]); ?></h6>
+                <form action="<?= base_url(); ?>login/logout" method="POST" class="d-inline">
+                  <?= csrf_field(); ?><button type="submit" class="btn btn-sm btn-outline-secondary mt-1 mb-2 ml-30">Log out</button></form>
               </div>
             </div>
-            <a class="btn btn-sm btn-outline-secondary w-25 d-block d-lg-none d-xl-none" href="<?= base_url(); ?>login/logout">Log out</a>
+            <form action="<?= base_url(); ?>login/logout" method="POST" class="d-inline">
+              <?= csrf_field(); ?><button type="submit" class="btn btn-sm btn-outline-secondary w-25 d-block d-lg-none d-xl-none">Log out</button></form>
           <?php endif; ?>
         </div>
       </div>

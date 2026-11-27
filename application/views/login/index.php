@@ -1,10 +1,3 @@
-<?php 
-	if ($this->session->userdata('admin') === TRUE) {
-		redirect('manage');
-		exit;
-	}
-?>
-
 <div class="row justify-content-center mt-5">
   <div class="col-md-5">
   	<div class="alert alert-warning text-center" role="alert">
@@ -18,6 +11,7 @@
 	  <div class="card">
 		  <div class="card-body">
 		    <form action="" method="POST">
+<?= csrf_field(); ?>
 				  <div class="form-group">
 				    <label for="username">Username</label>
 				    <input type="text" class="form-control" id="username" aria-describedby="username" name="username" autofocus>

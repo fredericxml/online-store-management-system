@@ -41,12 +41,7 @@ CREATE TABLE `admin` (
   `login_key` varchar(200) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---
--- Dumping data untuk tabel `admin`
---
-
-INSERT INTO `admin` (`id`, `username`, `password`, `name`, `picture`, `description`, `addition`, `edit`, `deletion`, `login_key`) VALUES
-(0, 'admin', '$2y$10$PQhF.VpbNLTGkhx1M7jTkOlkDdD7N6bYT47AuKEOkj1iWK9xp3ZGO', 'Admin', '5f636bc8b4cfa.jpg', 'Admin', 1, -1, -1, '1a02d54199c53a9ff81817675000aaf42213b9c2');
+-- Create the first administrator using scripts/create-admin.php.
 
 -- --------------------------------------------------------
 

@@ -4,7 +4,7 @@
     <th scope="row"><?= $i; $i++; ?></th>
 
     <td>
-      <?= $admin['name']; ?>
+      <?= html_escape($admin['name']); ?>
 
       <?php if ($admin['id'] == $this->session->userdata('id')) : ?>
         <span class="badge badge-light ml-1">Me</span>
@@ -12,7 +12,7 @@
     </td>
 
     <td>
-    	<a class="badge btn btn-outline-success p-2 mr-1" href="<?= base_url(); ?>manage/viewAdmin/<?= $admin['id']; ?>">Visit</a>
+    	<a class="badge btn btn-outline-success p-2 mr-1" href="<?= base_url(); ?>manage/viewAdmin/<?= html_escape($admin['id']); ?>">Visit</a>
 		</td>
   </tr>
 <?php endforeach; ?>

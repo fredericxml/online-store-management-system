@@ -1,4 +1,5 @@
 <form action="" method="POST">
+  <?= csrf_field(); ?>
   <div class="form-group row">
     <div class="col-4">
       <label for="picture">Profile Picture</label>

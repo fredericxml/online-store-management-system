@@ -1,10 +1,3 @@
-<?php 
-  if ($this->session->userdata('admin') !== TRUE) {
-    redirect('login');
-    exit;
-  }
-?>
-
 <!-- Custom styles for this template -->
 <link href="<?= base_url(); ?>public/css/sidebar.css" rel="stylesheet">
 <!-- Bootstrap core JavaScript for sidebar -->

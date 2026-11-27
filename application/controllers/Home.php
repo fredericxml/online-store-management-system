@@ -1,6 +1,6 @@
 <?php 
 
-class Home extends CI_Controller {
+class Home extends MY_Controller {
 	public function __construct() {
 		parent::__construct();
 		$this->load->model('Manage_model');
@@ -44,7 +44,13 @@ class Home extends CI_Controller {
 	 * @param string $order 	=> order by (id / likes).
 	 */
 	public function searchProducts($target, $keyword, $order='id') {
-		if ($target == 'manage')				$target .= '/product';
+		if ($target === 'manage') {
+			$this->requireAdmin();
+			$target = 'manage/product';
+		} elseif ($target !== 'home') {
+			show_404();
+		}
+		$order = $order === 'likes' ? 'likes' : 'id';
 		if ($keyword == 'nullnanfalse')	$keyword = '';
 		
 		$data = array(
@@ -64,6 +70,9 @@ class Home extends CI_Controller {
 	 * @return json $data => detail of the product.
 	 */
 	public function getProductDetail($id) {
+		if (!$this->Manage_model->getProduct($id)) {
+			show_404();
+		}
 		is_null(get_cookie('product_' . $id, TRUE)) ? $button = 'Like' : $button = 'Unlike';
 
 		$data = array(
@@ -71,7 +80,7 @@ class Home extends CI_Controller {
 			'productLibrary' => $this->Manage_model->getProductLibrary($id),
 			'button' => $button
 		);
-		echo json_encode($data);
+		$this->output->set_content_type('application/json')->set_output(json_encode($data));
 	}
 
 	/**
@@ -83,8 +92,12 @@ class Home extends CI_Controller {
 	 * @return json $data => like counts and button status (Like/ Unlike).
 	 */
 	public function likeProduct($id) {
+		$this->requirePost();
+		if (!$this->Manage_model->getProduct($id)) {
+			show_404();
+		}
 		if (is_null(get_cookie('product_' . $id, TRUE))) {
-			set_cookie('product_' . $id, 'LOVE', time() + pow(10, 10));
+			set_cookie('product_' . $id, 'LOVE', 31536000);
 			$status = TRUE;
 			$button = 'Unlike';
 		} else {
@@ -98,6 +111,6 @@ class Home extends CI_Controller {
 			'likeCounts' => $this->Manage_model->getProduct($id)['likes'],
 			'button' => $button
 		);
-		echo json_encode($data);
+		$this->output->set_content_type('application/json')->set_output(json_encode($data));
 	}
 }

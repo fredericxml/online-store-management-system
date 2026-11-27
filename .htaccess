@@ -1,4 +1,9 @@
 RewriteEngine On
+
+# Keep internal project files out of the HTTP document space.
+RewriteRule ^(?:application|system|scripts|docs|vendor|\.git)(?:/|$) - [F,L,NC]
+RewriteRule ^(?:\.env(?:\..*)?|olshop\.sql|composer\.(?:json|lock))$ - [F,L,NC]
+
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)$ index.php/$1 [L]

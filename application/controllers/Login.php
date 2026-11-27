@@ -1,6 +1,6 @@
 <?php 
 
-class Login extends CI_Controller {
+class Login extends MY_Controller {
 	public function __construct() {
 		parent::__construct();
 	}
@@ -13,6 +13,9 @@ class Login extends CI_Controller {
 	 * @link Login (model) # 1
 	 */
 	public function index() {
+		if ($this->session->userdata('admin') === TRUE) {
+			redirect('manage');
+		}
 		$data['title'] = 'Log In';
 		
 		if ($this->input->post()) {
@@ -29,8 +32,8 @@ class Login extends CI_Controller {
 	 * Clear session and cookie (logout).
 	 */
 	public function logout() {
-		$this->session->sess_destroy();
-		delete_cookie('admin');
+		$this->requirePost();
+		$this->Login_model->logout();
 		redirect('login');
 	}
 }

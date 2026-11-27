@@ -1,8 +1,9 @@
 <?php 
 
-class Manage extends CI_Controller {
+class Manage extends MY_Controller {
 	public function __construct() {
 		parent::__construct();
+		$this->requireAdmin();
 		$this->load->model('Manage_model');
 		$this->load->library('form_validation');
 	}
@@ -23,11 +24,12 @@ class Manage extends CI_Controller {
 	private function uploadPicture($oldPicture, $targetRedirect, $targetUpload = '') {
 		$config = array(
 			'file_name' => uniqid(),
-			'allowed_types' => 'jpg|jpeg|jpeg|jpeg|gif|png',
+			'allowed_types' => 'jpg|jpeg|gif|png',
 			'upload_path' => './public/img/' . $targetUpload,
 			'max_size' => 40000
 		);
-		$this->load->library('upload', $config);
+		$this->load->library('upload');
+		$this->upload->initialize($config);
 
 		if ($this->upload->do_upload('newPicture')) {
 			$this->deletePicture($oldPicture, $targetUpload);
@@ -51,7 +53,17 @@ class Manage extends CI_Controller {
 		$default = ['male.png', 'female.png'];
 
 		if (! in_array($oldPicture, $default)) {
-			unlink('./public/img/' . $targetUpload . '/' . $oldPicture);
+			$this->deleteStoredFile('public/img/' . $targetUpload, $oldPicture);
+		}
+	}
+
+	private function deleteStoredFile($directory, $name) {
+		if (!is_string($name) || $name === '' || basename($name) !== $name || strpos($name, '\\') !== FALSE) {
+			return;
+		}
+		$path = FCPATH . $directory . '/' . $name;
+		if (is_file($path) && !is_link($path)) {
+			unlink($path);
 		}
 	}
 
@@ -66,6 +78,9 @@ class Manage extends CI_Controller {
 	 */
 	private function uploadFiles($targetRedirect='') {
 		$mediaProperty = array();
+		if (empty($_FILES['library']['name'][0])) {
+			return $mediaProperty;
+		}
 
 		for ($i = 0; $i < count($_FILES['library']['name']); $i++) {
 			$_FILES['file'] = array(
@@ -78,18 +93,22 @@ class Manage extends CI_Controller {
 
 			$config = array(
 				'file_name' => uniqid(),
-				'allowed_types' => 'jpg|jpeg|jpeg|gif|png|mp4|mkv|mov|avi|webm',
+				'allowed_types' => 'jpg|jpeg|gif|png|mp4|mkv|mov|avi|webm',
 				'upload_path' => './public/product/',
 				'max_size' => 40000
 			);
-			$this->load->library('upload', $config);
+			$this->load->library('upload');
+			$this->upload->initialize($config);
 
 			if ($this->upload->do_upload('file')) {
 				$mediaProperty[$i] = array(
 					'file_name' => $this->upload->data('file_name'),
-					'type' => explode('/', $_FILES['file']['type'])[0]
+					'type' => $this->upload->data('is_image') ? 'image' : 'video'
 				);
 			} else {
+				foreach ($mediaProperty as $item) {
+					$this->deleteStoredFile('public/product', $item['file_name']);
+				}
 				$this->session->set_flashdata('status', $this->upload->display_errors());
 				redirect('manage/' . $targetRedirect);
 			}
@@ -161,6 +180,9 @@ class Manage extends CI_Controller {
 			'product' => $this->Manage_model->getProduct($id),
 			'productLibrary' => $this->Manage_model->getProductLibrary($id)
 		);
+		if (!$data['product']) {
+			show_404();
+		}
 		$data['title'] = $data['product']['name'];
 
 		if ($this->input->post()) {
@@ -181,21 +203,26 @@ class Manage extends CI_Controller {
 	 * @link Manage (model) # 2.2.2
 	 */
 	public function addFirstFile() {
+		$this->requirePost();
 		$id = $this->input->post('id');
-		
+		if (!$this->Manage_model->getProduct($id)) {
+			show_404();
+		}
+
 		$config = array(
 			'file_name' => uniqid(),
 			'allowed_types' => 'jpg|jpeg|gif|png|mp4|mkv|mov|avi|webm',
 			'upload_path' => './public/product/',
 			'max_size' => 40000
 		);
-		$this->load->library('upload', $config);
+		$this->load->library('upload');
+		$this->upload->initialize($config);
 
 		if ($this->upload->do_upload('newFile')) {
 			$data = array(
 				'product_id' => $id,
 				'file_name' => $this->upload->data('file_name'),
-				'type' => explode('/', $_FILES['newFile']['type'])[0]
+				'type' => $this->upload->data('is_image') ? 'image' : 'video'
 			);
 			$this->Manage_model->addFirstFile($id, $data);
 
@@ -223,6 +250,9 @@ class Manage extends CI_Controller {
 			'product' => $this->Manage_model->getProduct($id),
 			'productLibrary' => $this->Manage_model->getProductLibrary($id)
 		);
+		if (!$data['product']) {
+			show_404();
+		}
 		$data['title'] = $data['product']['name'];
 
 		if (count($data['productLibrary']) == 0) {
@@ -248,9 +278,14 @@ class Manage extends CI_Controller {
 	 * @link Manage (model) # 2.4
 	 */
 	public function changeLibraryFile() {
+		$this->requirePost();
 		$productId = $this->input->post('productId');
 		$id = $this->input->post('id');
-		$oldFile = $this->input->post('oldFile');
+		$file = $this->Manage_model->getLibraryFile($productId, $id);
+		if (!$file) {
+			show_404();
+		}
+		$oldFile = $file['file_name'];
 		
 		$config = array(
 			'file_name' => uniqid(),
@@ -258,16 +293,17 @@ class Manage extends CI_Controller {
 			'upload_path' => './public/product/',
 			'max_size' => 40000
 		);
-		$this->load->library('upload', $config);
+		$this->load->library('upload');
+		$this->upload->initialize($config);
 
 		if ($this->upload->do_upload('newFile' . $id)) {
 			$data = array(
 				'fileName' => $this->upload->data('file_name'),
-				'type' => explode('/', $_FILES['newFile' . $id]['type'])[0]
+				'type' => $this->upload->data('is_image') ? 'image' : 'video'
 			);
 			$this->Manage_model->changeLibraryFile($id, $data);
 
-			unlink('./public/product/' . $oldFile);
+			$this->deleteStoredFile('public/product', $oldFile);
 			$this->session->set_flashdata('status', 'Successfully updated!');
 		} else {
 			$this->session->set_flashdata('status', $this->upload->display_errors());
@@ -281,12 +317,16 @@ class Manage extends CI_Controller {
 	 * Delete selected product's file.
 	 * 
 	 * @link Manage (model) # 2.5
-	 * @param string $fileName => selected product's file name.
 	 * @param int $productId 	 => id of selected product's file.
 	 * @param int $id 				 => id of selected product.
 	 */
-	public function deleteLibraryFile($fileName, $productId, $id) {
-		unlink('./public/product/' . $fileName);
+	public function deleteLibraryFile($productId, $id) {
+		$this->requirePost();
+		$file = $this->Manage_model->getLibraryFile($productId, $id);
+		if (!$file) {
+			show_404();
+		}
+		$this->deleteStoredFile('public/product', $file['file_name']);
 		$this->Manage_model->deleteLibraryFile($productId, $id);
 	}
 
@@ -300,10 +340,11 @@ class Manage extends CI_Controller {
 	 * @param int $id => id of selected product.
 	 */
 	public function deleteProduct($id) {
+		$this->requirePost();
 		$query = $this->Manage_model->getProductLibrary($id);
 
 		foreach ($query as $item) {
-			unlink('./public/product/' . $item['file_name']);
+			$this->deleteStoredFile('public/product', $item['file_name']);
 		}
 		
 		$this->Manage_model->deleteProduct($id);
@@ -346,10 +387,11 @@ class Manage extends CI_Controller {
 	 * @link Contact (model) # 3
 	 */
 	public function editContactPicture() {
+		$this->requirePost();
 		$this->load->model('Contact_model');
-		$oldPicture = $this->input->post('oldPicture');
+		$oldPicture = $this->Contact_model->getContact()['picture'];
 
-		if ($_FILES['newPicture']['error'] == 4) {
+		if (!isset($_FILES['newPicture']) || $_FILES['newPicture']['error'] == UPLOAD_ERR_NO_FILE) {
     	$newPicture = $oldPicture;
     } else {
     	$newPicture = $this->uploadPicture($oldPicture, 'editContact');
@@ -389,9 +431,10 @@ class Manage extends CI_Controller {
 	 * @link Manage (model) # 4.2
 	 */
 	public function editProfilePicture() {
-		$oldPicture = $this->input->post('oldPicture');
+		$this->requirePost();
+		$oldPicture = $this->Manage_model->getAdminData()['picture'];
 
-    if ($_FILES['newPicture']['error'] == 4) {
+    if (!isset($_FILES['newPicture']) || $_FILES['newPicture']['error'] == UPLOAD_ERR_NO_FILE) {
     	$newPicture = $oldPicture;
     } else {
     	$newPicture = $this->uploadPicture($oldPicture, 'editProfile', 'profile_picture');
@@ -485,6 +528,9 @@ class Manage extends CI_Controller {
 			'admin' => $this->Manage_model->getAdminData(),
 			'visitedAdmin' => $this->Manage_model->getVisitedAdmin($id)
 		);
+		if (!$data['visitedAdmin']) {
+			show_404();
+		}
 		$data['title'] = $data['visitedAdmin']['name'] . "'s Profile";
 
 		$this->load->view('templates/header', $data);
@@ -553,8 +599,7 @@ class Manage extends CI_Controller {
 	    $picture = $this->Manage_model->deleteAccount();
 	    $this->deletePicture($picture, 'profile_picture');
 
-	    $data = ['id', 'key', 'admin'];
-	    $this->session->unset_userdata($data);
+	    $this->Login_model->logout();
 
 	    redirect('login');
 		}
